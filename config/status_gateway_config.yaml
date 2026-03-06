@@ -1,0 +1,222 @@
+# ==============================================================
+#  Status Gateway 配置文件
+# ==============================================================
+#
+#  修改此文件后重启节点即可生效，无需重新编译。
+#
+#  配置结构:
+#    settings   — 基本参数（超时、坐标系、网卡等）
+#    modules    — 模块定义（话题、消息类型、回调、QoS）
+#    motion     — 运动一致性检测配置
+#
+#  消息类型写法:
+#    - 短名称:  String, Twist, Odometry, Imu ...（内置常用类型）
+#    - 全路径:  rm_ros_interfaces/Armcurrentstatus, sensor_msgs/Temperature ...
+#              节点会自动 importlib 加载，添加新类型无需改代码。
+#
+#  回调类型 (callback):
+#    heartbeat          — 默认，仅记录时间戳
+#    odom               — 记录心跳 + 提取速度（运动一致性用）
+#    cmd_vel            — 记录指令速度（运动一致性用）
+#    battery            — 记录心跳 + 提取电量百分比
+#    left_arm_error     — 记录心跳 + 提取左臂关节错误码
+#    right_arm_error    — 记录心跳 + 提取右臂关节错误码
+#
+#  QoS 类型 (qos):
+#    sensor   — BEST_EFFORT / depth=1（默认，适合高频传感器）
+#    reliable — RELIABLE / depth=1（适合低频状态话题）
+#
+#  模块类型 (type):
+#    continuous — 持续推送，超时判定 STALE
+#    on_demand  — 按需触发，超时判定 IDLE（正常）
+# ==============================================================
+
+
+# ── 基本参数 ──────────────────────────────────────────────────────
+settings:
+  # 连续话题心跳超时（秒），超此时间未收到消息标记 STALE
+  heartbeat_timeout: 2.0
+  # 按需话题空闲阈值（秒），超此时间标记 IDLE（非异常）
+  idle_timeout: 10.0
+  # JSON 发布频率（Hz）
+  publish_rate: 1.0
+  # TF 坐标系
+  odom_frame: odom
+  base_frame: base_link
+  # 运动偏差阈值（m/s 或 rad/s），超此值标记运动异常
+  motion_deviation_threshold: 0.3
+  # 监控的网卡名称
+  network_interface: wlx40a5ef5a6e4a
+  # 是否启用 GPU 监控（需要 jtop 或 pynvml）
+  enable_gpu: false
+
+
+# ── 模块定义 ──────────────────────────────────────────────────────
+modules:
+
+  # ============ 1. 底盘运动与驱动 ============
+  chassis:
+    label: 底盘驱动
+    type: continuous
+    topics:
+      - topic: /chassis/wheel_speed
+        msg_type: Float64MultiArray
+      - topic: /chassis/encoder_message
+        msg_type: rm_robot_interfaces/Encoderstate
+
+  # ============ 2. 左机械臂 ============
+  left_arm:
+    label: 左机械臂
+    type: continuous
+    topics:
+      - topic: /left_arm_controller/rm_driver/udp_arm_current_status
+        msg_type: rm_ros_interfaces/Armcurrentstatus
+      - topic: /left_arm_controller/rm_driver/udp_joint_error_code
+        msg_type: rm_ros_interfaces/Jointerrorcode
+        callback: left_arm_error
+
+  # ============ 3. 右机械臂 ============
+  right_arm:
+    label: 右机械臂
+    type: continuous
+    topics:
+      - topic: /right_arm_controller/rm_driver/udp_arm_current_status
+        msg_type: rm_ros_interfaces/Armcurrentstatus
+      - topic: /right_arm_controller/rm_driver/udp_joint_error_code
+        msg_type: rm_ros_interfaces/Jointerrorcode
+        callback: right_arm_error
+
+  # ============ 4. 姿态与定位 ============
+  body_imu:
+    label: 机身IMU
+    type: continuous
+    topics:
+      - topic: /body_imu/imu_data
+        msg_type: Imu
+      - topic: /body_imu/heartbeat
+        msg_type: Header
+        qos: reliable
+
+  chassis_imu:
+    label: 底盘IMU
+    type: continuous
+    topics:
+      - topic: /chassis_imu/imu_data
+        msg_type: Imu
+      - topic: /chassis_imu/heartbeat
+        msg_type: Header
+        qos: reliable
+
+  localization:
+    label: 里程定位
+    type: continuous
+    topics:
+      - topic: /odom
+        msg_type: Odometry
+        callback: odom
+
+  joint_states:
+    label: 关节状态
+    type: continuous
+    topics:
+      - topic: /joint_states
+        msg_type: JointState
+
+  # ============ 5. 感知模块 ============
+  lidar:
+    label: 激光雷达
+    type: continuous
+    topics:
+      - topic: /scan
+        msg_type: LaserScan
+      - topic: /bluesea_node/heartbeat
+        msg_type: String
+        qos: reliable
+
+  head_camera:
+    label: 头部相机
+    type: continuous
+    topics:
+      - topic: /head_camera_wide/compressed
+        msg_type: CompressedImage
+
+  left_camera:
+    label: 左臂相机
+    type: continuous
+    topics:
+      - topic: /left_arm_camera/compressed
+        msg_type: CompressedImage
+
+  right_camera:
+    label: 右臂相机
+    type: continuous
+    topics:
+      - topic: /right_arm_camera/compressed
+        msg_type: CompressedImage
+
+  # ============ 6. 电池 ============
+  battery:
+    label: 电池电源
+    type: on_demand          # 改为 on_demand，电池话题发布频率低（~0.5Hz）
+    topics:
+      - topic: /robot_driver/battery_state
+        msg_type: rm_robot_interfaces/RobotPower
+        callback: battery
+        qos: reliable
+
+  # ============ 7. 人机交互 ============
+  gamepad:
+    label: 手柄遥控
+    type: on_demand
+    topics:
+      - topic: /gamepad_status
+        msg_type: String
+        qos: reliable
+
+  # ============ 8. 数据传输与上报 ============
+  live_header:
+    label: 推流(头)
+    type: on_demand
+    topics:
+      - topic: /live/header/status
+        msg_type: diagnostic_msgs/DiagnosticStatus
+        qos: reliable
+
+  live_left:
+    label: 推流(左)
+    type: on_demand
+    topics:
+      - topic: /live/left/status
+        msg_type: diagnostic_msgs/DiagnosticStatus
+        qos: reliable
+
+  live_right:
+    label: 推流(右)
+    type: on_demand
+    topics:
+      - topic: /live/right/status
+        msg_type: diagnostic_msgs/DiagnosticStatus
+        qos: reliable
+
+  bag_recorder:
+    label: 录包服务
+    type: on_demand
+    topics:
+      - topic: /bag/status
+        msg_type: diagnostic_msgs/DiagnosticStatus
+        qos: reliable
+
+  upload:
+    label: 上传服务
+    type: on_demand
+    topics:
+      - topic: /upload/status
+        msg_type: diagnostic_msgs/DiagnosticStatus
+        qos: reliable
+
+
+# ── 运动一致性检测 ────────────────────────────────────────────────
+# cmd_vel 话题独立于模块，仅用于与 odom 速度做偏差比较
+motion:
+  cmd_vel_topic: /cmd_vel
+  cmd_vel_msg_type: Twist

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>机器人状态监控面板</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <!-- 标题栏 -->
+        <header>
+            <h1>🤖 机器人状态监控面板</h1>
+            <div class="connection-status" id="connectionStatus">
+                <span class="status-dot disconnected"></span>
+                <span class="status-text">未连接</span>
+            </div>
+        </header>
+
+        <!-- 主要内容区 -->
+        <main>
+            <!-- 模块状态卡片 -->
+            <section class="card">
+                <h2>📦 模块状态</h2>
+                <div class="module-grid" id="moduleGrid">
+                    <div class="module-card skeleton">
+                        <div class="module-name">加载中...</div>
+                        <div class="module-status">-</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 位姿和运动 -->
+            <div class="two-columns">
+                <section class="card">
+                    <h2>📍 位姿信息</h2>
+                    <div class="pose-info" id="poseInfo">
+                        <div class="pose-item">
+                            <span class="label">X:</span>
+                            <span class="value" id="poseX">--</span>
+                        </div>
+                        <div class="pose-item">
+                            <span class="label">Y:</span>
+                            <span class="value" id="poseY">--</span>
+                        </div>
+                        <div class="pose-item">
+                            <span class="label">Z:</span>
+                            <span class="value" id="poseZ">--</span>
+                        </div>
+                        <div class="pose-item">
+                            <span class="label">偏航角:</span>
+                            <span class="value" id="poseYaw">--</span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card">
+                    <h2>🚀 运动状态</h2>
+                    <div class="motion-info" id="motionInfo">
+                        <div class="motion-item">
+                            <span class="label">指令线速度:</span>
+                            <span class="value" id="cmdLinear">--</span>
+                        </div>
+                        <div class="motion-item">
+                            <span class="label">指令角速度:</span>
+                            <span class="value" id="cmdAngular">--</span>
+                        </div>
+                        <div class="motion-item">
+                            <span class="label">实际线速度:</span>
+                            <span class="value" id="odomLinear">--</span>
+                        </div>
+                        <div class="motion-item">
+                            <span class="label">实际角速度:</span>
+                            <span class="value" id="odomAngular">--</span>
+                        </div>
+                        <div class="motion-consistent">
+                            <span class="label">运动一致性:</span>
+                            <span class="status" id="motionConsistent">-</span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- 系统资源和电池 -->
+            <div class="two-columns">
+                <section class="card">
+                    <h2>💻 系统资源</h2>
+                    <div class="system-info" id="systemInfo">
+                        <div class="system-item">
+                            <span class="label">CPU:</span>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="cpuBar" style="width: 0%"></div>
+                                <span class="progress-value" id="cpuValue">--%</span>
+                            </div>
+                        </div>
+                        <div class="system-item">
+                            <span class="label">内存:</span>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="memBar" style="width: 0%"></div>
+                                <span class="progress-value" id="memValue">--%</span>
+                            </div>
+                        </div>
+                        <div class="system-item">
+                            <span class="label">网络上传:</span>
+                            <span class="value" id="netUp">-- KB/s</span>
+                        </div>
+                        <div class="system-item">
+                            <span class="label">网络下载:</span>
+                            <span class="value" id="netDown">-- KB/s</span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card">
+                    <h2>🔋 电池状态</h2>
+                    <div class="battery-info" id="batteryInfo">
+                        <div class="battery-percentage">
+                            <span class="percentage-value" id="batteryPercent">--%</span>
+                        </div>
+                        <div class="battery-status" id="batteryStatus">
+                            <span class="battery-icon">🔌</span>
+                            <span class="status-text">未知</span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- 机械臂错误信息 -->
+            <section class="card" id="armErrorSection" style="display: none;">
+                <h2>⚠️ 机械臂错误信息</h2>
+                <div id="armErrorContent"></div>
+            </section>
+
+            <!-- 时间戳 -->
+            <div class="timestamp" id="timestamp">
+                最后更新: --
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=3"></script>
+</body>
+</html>

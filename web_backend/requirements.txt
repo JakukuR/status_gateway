@@ -1,0 +1,9 @@
+# ROS 2 状态可视化前端 - Python 依赖
+
+# Web 框架
+flask>=2.0.0
+flask-socketio>=5.0.0
+
+# ROS 2 依赖 (通常已随 ROS 2 安装)
+# rclpy
+# std_msgs
